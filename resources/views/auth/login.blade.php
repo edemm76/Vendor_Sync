@@ -1,0 +1,3 @@
+@extends('layouts.guest')
+@section('title','Sign in')
+@section('content')<h1>Sign in</h1><p class="muted">Enter your email and password to continue.</p><form method="POST" action="{{ route('login') }}" class="stack">@csrf<x-field name="email" label="Email address" type="email" autocomplete="email" required autofocus/><div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div><label class="check-label"><input type="checkbox" name="remember" value="1" @checked(old('remember'))>Remember me</label><button class="button primary wide">Sign in</button></form><p class="auth-link">New to VendorSync? <a href="{{ route('register') }}">Create an account</a></p>@endsection
