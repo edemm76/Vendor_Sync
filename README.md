@@ -42,7 +42,7 @@ The application serves its CSS and JavaScript directly from public; no Node buil
 
 ## Verification
 
-Run `php artisan test` for the automated suite. phpunit.xml uses a separate in-memory SQLite database, never the store database. Coverage includes authentication, CRUD, view rendering, search and filters, stock history, stale updates, supplier minimums, receiving limits, duplicate receipts and transaction rollback.
+Create a dedicated empty MySQL database once with `CREATE DATABASE vendorsync_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;`, then run `composer test` for the automated suite. phpunit.xml selects `vendorsync_testing` using the MySQL server credentials from .env. Tests rebuild this disposable database; never store business data there. The test bootstrap refuses to run against any other database. Coverage includes authentication, CRUD, view rendering, search and filters, stock history, stale updates, supplier minimums, receiving limits, duplicate receipts and transaction rollback.
 
 Run `php tests/Support/mysql-smoke.php` for an additional check against the configured local vendorsync MySQL database. It creates temporary test records inside a transaction and rolls them all back. It never runs migrations and verifies row counts afterwards. Auto-increment sequences may advance.
 
