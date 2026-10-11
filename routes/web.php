@@ -14,9 +14,13 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    #products
     Route::post('/products/{product}/suppliers', [ProductController::class, 'linkSupplier'])->name('products.suppliers.store');
     Route::delete('/products/{product}/suppliers/{supplier}', [ProductController::class, 'unlinkSupplier'])->name('products.suppliers.destroy');
     Route::resource('products', ProductController::class);
+
+    
     Route::resource('suppliers', SupplierController::class);
     Route::get('/stocks/low-stock', [StockController::class, 'index'])->name('stocks.low-stock');
     Route::post('/stocks/{stock}/adjust', [StockController::class, 'adjust'])->name('stocks.adjust');
