@@ -29,8 +29,9 @@ class ProductController extends Controller
             'supplier_ids' => 'required|array|min:1',
             'supplier_ids.*' => ['required','integer','distinct',Rule::exists('suppliers','id')->where(fn ($query) => $query->where('status','active')->orWhereIn('id', $product?->suppliers()->pluck('suppliers.id')->all() ?? []))],
             'name' => 'required|string|max:255', 'sku' => ['required','string','max:100',Rule::unique('products')->ignore($product?->id)],
-            'category' => 'required|string|max:100', 'description' => 'nullable|string|max:5000',
-            'selling_price' => 'required|numeric|min:0|max:9999999999.99|decimal:0,2', 'status' => 'required|in:active,inactive',
+            'category' => 'required|string|max:100', 'unit' => ['required', Rule::in(Product::UNITS)],
+            'unit_price' => 'required|numeric|min:0|max:9999999999.99|decimal:0,2',
+            'description' => 'nullable|string|max:5000', 'status' => 'required|in:active,inactive',
         ]);
     }
     public function store(Request $request)
@@ -78,7 +79,6 @@ class ProductController extends Controller
     {
         $data = $request->validate([
             'supplier_id' => ['required', Rule::exists('suppliers','id')->where('status','active')],
-            'unit_cost' => 'required|numeric|min:0|max:9999999999.99|decimal:0,2',
             'minimum_order_quantity' => 'required|integer|min:1|max:1000000',
             'lead_time_days' => 'required|integer|min:0|max:3650', 'supplier_sku' => 'nullable|string|max:100',
         ]);

@@ -14,8 +14,16 @@ The existing local .env is configured for the imported vendorsync database. Keep
 2. Add a product with its SKU, category, selling price and at least one supplier. Then use Stock → Add stock to create its stock record.
 3. On the product detail page, set unit cost, minimum order quantity and lead time for its selected suppliers.
 4. Open Stock → Add stock, select the product, and enter initial quantity, reorder level, target stock and location. Use Edit to update the record; quantity changes require a reason.
-5. Create a supplier order. Select the supplier and its linked products, quantities and costs. Save the order as Pending.
-6. When all goods arrive, open the order’s three-dot menu, choose Edit / update status, select Delivered, and save. This adds the remaining quantities to stock once and records the history.
+5. A manager adds each supplier together with its login email and password, and gives those to the supplier. Suppliers without a login are marked "Needs login" and cannot receive orders.
+6. Staff create an order (products and quantities). Prices come from each product's price, set by a manager, and cannot be changed on the order. The supplier signs in and accepts the order, or declines it with a reason. Staff can cancel with a reason. When the goods arrive, staff mark the order Delivered, which adds the quantities to stock once.
+
+## Roles
+
+- **Manager**: everything, including products and their prices, suppliers and their logins, and deleting stock records. Existing accounts and the first registered account are managers.
+- **Staff**: dashboard, stock counts and adjustments, creating and cancelling orders, recording deliveries. Public registration creates staff accounts.
+- **Supplier**: signs in to the supplier portal, sees only its own orders and accepts or declines them (with a reason).
+
+Order statuses: Awaiting supplier → Accepted · awaiting delivery → Delivered, or Cancelled (with the reason and who cancelled or declined).
 
 ## Modules
 

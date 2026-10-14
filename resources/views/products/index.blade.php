@@ -12,7 +12,7 @@
             <option value="inactive" @selected(request('status') === 'inactive')>Inactive products</option>
         </select>
         <noscript><button class="button">Filter</button></noscript>
-        <a class="button primary" href="{{ route('products.create') }}"><span class="catalog-plus" aria-hidden="true">+</span> Add Product</a>
+        @if(auth()->user()->isManager())<a class="button primary" href="{{ route('products.create') }}"><span class="catalog-plus" aria-hidden="true">+</span> Add Product</a>@endif
     </form>
 </div>
 <section class="stock-panel catalog-panel">
@@ -31,7 +31,7 @@
                         <small class="sku cell-small">{{ $product->sku }}@if($product->status === 'inactive') · Inactive @endif</small>
                     </td>
                     <td class="category">{{ $product->category }}</td>
-                    <td class="number">RM {{ number_format($product->selling_price, 2) }}</td>
+                    <td class="number">RM {{ number_format($product->unit_price, 2) }}<small class="cell-small">per {{ $product->unit ?? 'unit' }}</small></td>
                     <td class="number">
                         @if($product->stock)
                             <strong>{{ $product->stock->quantity }}</strong><span class="reorder"> / {{ $product->stock->reorder_level }}</span>
@@ -44,20 +44,20 @@
                         @forelse($product->suppliers as $supplier)
                             <a href="{{ route('suppliers.show', $supplier) }}">{{ $supplier->name }}</a>
                         @empty
-                            <a class="text-link" href="{{ route('products.edit', $product) }}">Assign supplier</a>
+                            @if(auth()->user()->isManager())<a class="text-link" href="{{ route('products.edit', $product) }}">Assign supplier</a>@else<span class="muted">No supplier</span>@endif
                         @endforelse
                     </td>
                     <td class="actions"><details class="catalog-menu">
                         <summary aria-label="Actions for {{ $product->name }}">•••</summary>
                         <div class="catalog-menu-items">
                             <a href="{{ route('products.show', $product) }}">View product</a>
-                            <a href="{{ route('products.edit', $product) }}">Edit product</a>
+                            @if(auth()->user()->isManager())<a href="{{ route('products.edit', $product) }}">Edit product</a>@endif
                             @if($product->stock)<a href="{{ route('stocks.show', $product->stock) }}">Manage stock</a>@endif
                         </div>
                     </details></td>
                 </tr>
             @empty
-                <tr><td colspan="7"><div class="empty"><h3>No products found</h3><p>Add your first product, or try another search.</p><a class="button primary" href="{{ route('products.create') }}">Add product</a></div></td></tr>
+                <tr><td colspan="7"><div class="empty"><h3>No products found</h3><p>Add your first product, or try another search.</p>@if(auth()->user()->isManager())<a class="button primary" href="{{ route('products.create') }}">Add product</a>@endif</div></td></tr>
             @endforelse
             </tbody>
         </table>

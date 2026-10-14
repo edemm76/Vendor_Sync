@@ -17,9 +17,10 @@ class RegisterController extends Controller
             'email' => 'required|email|max:255|unique:users,email',
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
-        $user = User::create($data);
+        // The first account runs the cafe; later sign-ups are staff until a manager says otherwise.
+        $user = User::create($data + ['role' => User::exists() ? 'staff' : 'manager']);
         Auth::login($user);
         $request->session()->regenerate();
-        return redirect()->route('dashboard')->with('success', 'Welcome to VendorSync. Start by adding your suppliers and products.');
+        return redirect()->route('dashboard')->with('success', 'Welcome to He & She Coffee VendorSync.');
     }
 }

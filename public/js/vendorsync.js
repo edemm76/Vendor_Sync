@@ -1,3 +1,4 @@
+const ringgit = value => 'RM ' + value.toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 (() => {
     'use strict';
     const paths = {
@@ -61,11 +62,24 @@
             const terms = JSON.parse(option?.dataset.terms || '{}')[supplier.value];
             const quantity = row.querySelector('.order-quantity');
             quantity.min = terms?.minimum || 1;
-            if (fillDefaults && terms) {
-                row.querySelector('.order-cost').value = Number(terms.cost).toFixed(2);
-                quantity.value = Math.max(Number(quantity.value),Number(terms.minimum));
-            }
+            row.querySelector('.order-unit').textContent = option?.dataset.unit || '';
+            if (fillDefaults && terms) quantity.value = Math.max(Number(quantity.value),Number(terms.minimum));
+            updateTotals();
         }
+        // Prices are the manager's product prices; shown here, never sent by the form.
+        function updateTotals() {
+            let sum = 0;
+            items.querySelectorAll('[data-order-row]').forEach(row => {
+                const option = row.querySelector('.order-product').selectedOptions[0];
+                const price = option?.value ? Number(option.dataset.price) : null;
+                const line = price === null ? 0 : price * Number(row.querySelector('.order-quantity').value || 0);
+                row.querySelector('.order-price').textContent = price === null ? '—' : ringgit(price);
+                row.querySelector('.order-line-total').textContent = price === null ? '—' : ringgit(line);
+                sum += line;
+            });
+            document.getElementById('order-grand-total').textContent = ringgit(sum);
+        }
+        items.addEventListener('input', updateTotals);
         items.querySelectorAll('[data-order-row]').forEach(row => filterProducts(row));
         supplier.addEventListener('change', () => items.querySelectorAll('[data-order-row]').forEach(row => filterProducts(row,true)));
         items.addEventListener('change', event => { if (event.target.matches('.order-product')) filterProducts(event.target.closest('tr'),true); });
@@ -75,7 +89,7 @@
             items.insertAdjacentHTML('beforeend',html); filterProducts(items.lastElementChild); items.lastElementChild.querySelector('select').focus();
         });
         items.addEventListener('click', event => {
-            if (event.target.closest('.remove-order-item') && items.children.length > 1) event.target.closest('tr').remove();
+            if (event.target.closest('.remove-order-item') && items.children.length > 1) { event.target.closest('tr').remove(); updateTotals(); }
         });
     }
 })();
@@ -86,16 +100,15 @@ document.addEventListener('keydown', event => { if (event.key === 'Escape') docu
 
 document.querySelectorAll('[data-order-dialog]').forEach(button => button.addEventListener('click', () => { document.querySelectorAll('.catalog-menu[open]').forEach(menu => menu.open = false); document.getElementById(button.dataset.orderDialog).showModal(); }));
 document.querySelectorAll('[data-close-dialog]').forEach(button => button.addEventListener('click', () => button.closest('dialog').close()));
-document.querySelectorAll('.quick-order-item').forEach(row => row.addEventListener('input', () => { const qty=Number(row.querySelector('[data-line-quantity]').value); const cost=Number(row.querySelector('[data-line-cost]').value); row.querySelector('[data-line-total]').textContent='RM '+(qty*cost).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2}); }));
 
 (() => {
  const form=document.getElementById('simple-create-order'); if(!form) return;
- const supplier=document.getElementById('create-supplier'), product=document.getElementById('create-product'), qty=document.getElementById('create-quantity'), cost=document.getElementById('create-cost'), total=document.getElementById('create-total'), help=document.getElementById('create-product-help');
- const recalc=()=>{total.textContent='RM '+(Number(qty.value)*Number(cost.value)).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});};
+ const supplier=document.getElementById('create-supplier'), product=document.getElementById('create-product'), qty=document.getElementById('create-quantity'), unit=document.getElementById('create-unit'), price=document.getElementById('create-price'), total=document.getElementById('create-total'), help=document.getElementById('create-product-help');
+ const recalc=()=>{const option=product.selectedOptions[0]; const each=option?.value ? Number(option.dataset.price) : null; price.textContent=each===null ? '—' : ringgit(each)+(option.dataset.unit ? ' / '+option.dataset.unit : ''); total.textContent=ringgit((each||0)*Number(qty.value||0));};
  const terms=()=>JSON.parse(product.selectedOptions[0]?.dataset.terms || '{}')[supplier.value];
- const selectProduct=()=>{const term=terms(); qty.min=term?.minimum || 1; if(term){qty.value=Math.max(Number(qty.value),Number(term.minimum));cost.value=Number(term.cost).toFixed(2);}else{cost.value='';}recalc();};
+ const selectProduct=()=>{const term=terms(); qty.min=term?.minimum || 1; unit.textContent=product.selectedOptions[0]?.dataset.unit ? '('+product.selectedOptions[0].dataset.unit+')' : ''; if(term) qty.value=Math.max(Number(qty.value),Number(term.minimum)); recalc();};
  const filter=()=>{let count=0; Array.from(product.options).forEach(option=>{if(!option.value)return;const allowed=Boolean(JSON.parse(option.dataset.terms||'{}')[supplier.value]);option.hidden=!allowed;option.disabled=!allowed;if(allowed)count++;});if(product.selectedOptions[0]?.disabled)product.value='';help.textContent=!supplier.value?'Select a supplier to see its products.':count?'Only products linked to this supplier are shown.':'No linked products. Add a supplier link on the product page first.';};
- supplier.addEventListener('change',()=>{filter();selectProduct();});product.addEventListener('change',selectProduct);qty.addEventListener('input',recalc);cost.addEventListener('input',recalc);filter();qty.min=terms()?.minimum || 1;recalc();
+ supplier.addEventListener('change',()=>{filter();selectProduct();});product.addEventListener('change',selectProduct);qty.addEventListener('input',recalc);filter();selectProduct();
  const dialog=form.closest('dialog');if(dialog.hasAttribute('data-reopen'))dialog.showModal();
 })();
 

@@ -9,52 +9,63 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
+// Cafe side of ordering: staff order at the manager's product prices, the supplier
+// accepts or declines (SupplierPortalController), then staff record the delivery.
 class SupplierOrderController extends Controller
 {
+    public const OPEN_STATUSES = ['requested', 'ordered', 'partially_received'];
+
     public function index(Request $request)
     {
-        $data = $request->validate(['q'=>'nullable|string|max:100','status'=>'nullable|in:pending,delivered,cancelled,draft,ordered,partially_received,received']);
+        $data = $request->validate(['q'=>'nullable|string|max:100','status'=>'nullable|in:requested,ordered,delivered,cancelled']);
         $orders = SupplierOrder::with(['supplier','items.product'])
             ->when($data['q'] ?? null, fn ($q,$term) => $q->where(fn ($q) => $q->where('order_number','like',"%$term%")->orWhereHas('supplier',fn ($s)=>$s->where('name','like',"%$term%"))))
-            ->when($data['status'] ?? null,fn ($q,$status)=>$q->whereIn('status', $status === 'pending' ? ['draft','ordered','partially_received'] : ($status === 'delivered' ? ['received'] : [$status])))->latest('id')->paginate(15)->withQueryString();
-        return view('supplier-orders.index', ['orders'=>$orders, 'suppliers'=>Supplier::where('status','active')->orderBy('name')->get(), 'products'=>Product::where('status','active')->with('suppliers')->orderBy('name')->get()]);
+            ->when($data['status'] ?? null,fn ($q,$status)=>$q->whereIn('status', match ($status) { 'ordered' => ['ordered','partially_received'], 'delivered' => ['received'], default => [$status] }))
+            ->latest('id')->paginate(15)->withQueryString();
+        return view('supplier-orders.index', ['orders'=>$orders, 'suppliers'=>$this->orderableSuppliers(), 'products'=>Product::where('status','active')->with('suppliers')->orderBy('name')->get()]);
+    }
+    // Only suppliers who can sign in can answer an order.
+    private function orderableSuppliers()
+    {
+        return Supplier::where('status','active')->has('account')->orderBy('name')->get();
     }
     private function form(SupplierOrder $order, ?array $initialItems = null)
     {
         $order->load('items');
         return view('supplier-orders.form', ['order'=>$order, 'initialItems'=>$initialItems,
-            'suppliers'=>Supplier::where('status','active')->orderBy('name')->get(),
+            'suppliers'=>$this->orderableSuppliers(),
             'products'=>Product::where('status','active')->with('suppliers')->orderBy('name')->get()]);
     }
     public function create(Request $request)
     {
         $data = $request->validate(['product_id'=>'nullable|integer|exists:products,id']);
-        $order = new SupplierOrder(['order_date'=>today(),'status'=>'draft']);
+        $order = new SupplierOrder(['order_date'=>now('Asia/Kuala_Lumpur')->toDateString(),'status'=>'requested']);
         if (empty($data['product_id'])) return $this->form($order);
         $product = Product::with('stock')->findOrFail($data['product_id']);
-        $supplier = $product->suppliers()->where('suppliers.status','active')->orderBy('suppliers.id')->first();
-        if (!$supplier || $product->status !== 'active') return redirect()->route('products.show',$product)->with('error','Restocking requires an active product with an active supplier. Edit this product and its supplier links first.');
+        $supplier = $product->suppliers()->where('suppliers.status','active')->has('account')->orderBy('suppliers.id')->first();
+        if (!$supplier || $product->status !== 'active') return redirect()->route('products.show',$product)->with('error','Restocking requires an active product with an active supplier that has a login. Ask a manager to fix its supplier.');
         $order->supplier_id = $supplier->id;
         return $this->form($order, [['product_id'=>$product->id,
-            'quantity'=>max($supplier->pivot->minimum_order_quantity, ($product->stock?->target_stock ?? 1) - ($product->stock?->quantity ?? 0)),
-            'unit_cost'=>$supplier->pivot->unit_cost]]);
+            'quantity'=>max($supplier->pivot->minimum_order_quantity, ($product->stock?->target_stock ?? 1) - ($product->stock?->quantity ?? 0))]]);
     }
+    // Staff choose what and how much; each line takes the product's price set by the manager.
     private function data(Request $request): array
     {
         $data = $request->validate([
             'supplier_id'=>['required',Rule::exists('suppliers','id')->where('status','active')],
             'order_date'=>'required|date_format:Y-m-d', 'expected_delivery_date'=>'nullable|date_format:Y-m-d|after_or_equal:order_date',
             'notes'=>'nullable|string|max:5000','items'=>'required|array|min:1|max:100',
-            'items.*'=>'required|array:product_id,quantity,unit_cost',
+            'items.*'=>'required|array:product_id,quantity',
             'items.*.product_id'=>['required','integer','distinct',Rule::exists('products','id')->where('status','active')],
             'items.*.quantity'=>'required|integer|min:1|max:1000000',
-            'items.*.unit_cost'=>'required|numeric|min:0|max:9999999999.99|decimal:0,2',
         ]);
         foreach ($data['items'] as $key=>$item) {
             $link = DB::table('product_supplier')->where('product_id',$item['product_id'])->where('supplier_id',$data['supplier_id'])->first();
-            if (!$link) throw ValidationException::withMessages(["items.$key.product_id"=>'Link this product to the selected supplier before ordering it.']);
+            if (!$link) throw ValidationException::withMessages(["items.$key.product_id"=>'This product is not supplied by the selected supplier.']);
             if ($item['quantity'] < $link->minimum_order_quantity) throw ValidationException::withMessages(["items.$key.quantity"=>'Minimum order quantity is '.$link->minimum_order_quantity.'.']);
+            $data['items'][$key]['unit_cost'] = Product::whereKey($item['product_id'])->value('unit_price');
         }
+        if (!Supplier::whereKey($data['supplier_id'])->has('account')->exists()) throw ValidationException::withMessages(['supplier_id'=>'This supplier has no login yet, so it cannot answer orders. Ask a manager to add one.']);
         return $data;
     }
     public function store(Request $request)
@@ -62,20 +73,20 @@ class SupplierOrderController extends Controller
         $data = $this->data($request);
         $order = DB::transaction(function () use ($data,$request) {
             $items = $data['items']; unset($data['items']);
-            $order = SupplierOrder::create($data + ['created_by'=>$request->user()->id,'status'=>'draft','order_number'=>'PO-'.now()->format('Ymd').'-'.Str::upper(Str::random(8))]);
+            $order = SupplierOrder::create($data + ['created_by'=>$request->user()->id,'status'=>'requested','order_number'=>'PO-'.now('Asia/Kuala_Lumpur')->format('Ymd').'-'.Str::upper(Str::random(8))]);
             $order->items()->createMany($items);
             return $order;
         });
-        return ($request->boolean('_create_popup') ? redirect()->route('supplier-orders.index') : redirect()->route('supplier-orders.show',$order))->with('success','Pending order created. Update its status to Delivered when the goods arrive.');
+        return ($request->boolean('_create_popup') ? redirect()->route('supplier-orders.index') : redirect()->route('supplier-orders.show',$order))->with('success','Order sent to '.$order->supplier->name.'. You will see here when they accept or decline it.');
     }
     public function show(SupplierOrder $supplierOrder)
     {
-        $supplierOrder->load(['supplier','items.product','creator']);
+        $supplierOrder->load(['supplier','items.product','creator','canceller']);
         return view('supplier-orders.show',['order'=>$supplierOrder]);
     }
     public function edit(SupplierOrder $supplierOrder)
     {
-        if ($supplierOrder->status !== 'draft') return redirect()->route('supplier-orders.show',$supplierOrder)->with('error','Only draft orders can be edited.');
+        if ($supplierOrder->status !== 'requested') return redirect()->route('supplier-orders.show',$supplierOrder)->with('error','Only orders still waiting for the supplier can be edited.');
         return $this->form($supplierOrder);
     }
     public function update(Request $request, SupplierOrder $supplierOrder)
@@ -83,30 +94,43 @@ class SupplierOrderController extends Controller
         $data = $this->data($request);
         DB::transaction(function () use ($data,$supplierOrder) {
             $order = SupplierOrder::whereKey($supplierOrder->id)->lockForUpdate()->firstOrFail();
-            if ($order->status !== 'draft') throw ValidationException::withMessages(['order'=>'Only draft orders can be edited.']);
+            if ($order->status !== 'requested') throw ValidationException::withMessages(['order'=>'The supplier has already answered. This order can no longer be edited.']);
             $items = $data['items']; unset($data['items']);
             $order->update($data);
             $order->items()->delete();
             $order->items()->createMany($items);
         });
-        return redirect()->route('supplier-orders.show',$supplierOrder)->with('success','Draft order updated.');
+        return redirect()->route('supplier-orders.show',$supplierOrder)->with('success','Order updated.');
     }
-    public function submit(SupplierOrder $supplierOrder)
+    // Staff cancel an order the supplier has not delivered yet; a reason is always required.
+    public function cancel(Request $request, SupplierOrder $supplierOrder)
     {
-        DB::transaction(function () use ($supplierOrder) {
+        $data = $request->validate(['reason'=>'required|string|min:3|max:1000']);
+        DB::transaction(function () use ($supplierOrder,$data,$request) {
             $order = SupplierOrder::whereKey($supplierOrder->id)->lockForUpdate()->firstOrFail();
-            if ($order->status !== 'draft') throw ValidationException::withMessages(['order'=>'Only draft orders can be marked as ordered.']);
-            if ($order->supplier->status !== 'active' || $order->items()->count() === 0) throw ValidationException::withMessages(['order'=>'Use an active supplier and at least one order item.']);
-            foreach ($order->items()->with('product')->get() as $item) {
-                $terms = DB::table('product_supplier')->where('product_id',$item->product_id)->where('supplier_id',$order->supplier_id)->first();
-                if (!$terms || $item->product->status !== 'active' || $item->quantity < $terms->minimum_order_quantity) {
-                    throw ValidationException::withMessages(['order'=>'Supplier terms changed. Edit this draft and check its products and quantities.']);
-                }
-            }
-            $order->update(['status'=>'ordered']);
+            if (!$order->can_be_cancelled) throw ValidationException::withMessages(['order'=>'This order can no longer be cancelled.']);
+            $order->update(['status'=>'cancelled','cancel_reason'=>$data['reason'],'cancelled_by'=>$request->user()->id]);
         });
-        return back()->with('success','Order marked as ordered. Record received quantities when the delivery arrives.');
+        return back()->with('success','Order cancelled. The supplier can see your reason.');
     }
+    public function deliver(Request $request, SupplierOrder $supplierOrder, InventoryService $inventory)
+    {
+        DB::transaction(function () use ($supplierOrder,$inventory,$request) {
+            $order = SupplierOrder::whereKey($supplierOrder->id)->lockForUpdate()->firstOrFail();
+            if (!$order->awaiting_delivery) throw ValidationException::withMessages(['order'=>'Only accepted orders can be marked as delivered.']);
+            foreach ($order->items()->with('product')->orderBy('product_id')->lockForUpdate()->get() as $item) {
+                $remaining = $item->quantity - $item->received_quantity;
+                if ($remaining <= 0) continue;
+                $stock = Stock::where('product_id',$item->product_id)->lockForUpdate()->first();
+                if (!$stock) throw ValidationException::withMessages(['stock'=>'Add a stock record for '.$item->product->name.' in Stock before marking this order delivered.']);
+                $inventory->record($stock,$stock->quantity+$remaining,'order_received','Delivered '.$order->order_number,$request->user()->id,$item->id);
+                $item->update(['received_quantity'=>$item->quantity]);
+            }
+            $order->update(['status'=>'received','received_at'=>now()]);
+        },3);
+        return back()->with('success','Order delivered. Stock updated.');
+    }
+    // Partial deliveries: record only the units that arrived.
     public function receive(Request $request, SupplierOrder $supplierOrder, InventoryService $inventory)
     {
         $data = $request->validate(['receipts'=>'required|array|min:1|max:100',
@@ -114,7 +138,7 @@ class SupplierOrderController extends Controller
             'receipts.*.expected_received'=>'required|integer|min:0|max:1000000']);
         DB::transaction(function () use ($data,$supplierOrder,$inventory,$request) {
             $order = SupplierOrder::whereKey($supplierOrder->id)->lockForUpdate()->firstOrFail();
-            if (!in_array($order->status,['ordered','partially_received'],true)) throw ValidationException::withMessages(['order'=>'This order cannot receive stock in its current status.']);
+            if (!$order->awaiting_delivery) throw ValidationException::withMessages(['order'=>'This order cannot receive stock in its current status.']);
             $items = $order->items()->orderBy('product_id')->lockForUpdate()->get()->keyBy('id');
             foreach (array_keys($data['receipts']) as $id) if (!$items->has($id)) throw ValidationException::withMessages(['receipts'=>'An item does not belong to this order.']);
             $total = 0;
@@ -137,54 +161,13 @@ class SupplierOrderController extends Controller
         },3);
         return redirect()->route('supplier-orders.show',$supplierOrder)->with('success','Delivery recorded. Stock quantities and movement history are updated.');
     }
-    public function cancel(SupplierOrder $supplierOrder)
-    {
-        DB::transaction(function () use ($supplierOrder) {
-            $order = SupplierOrder::whereKey($supplierOrder->id)->lockForUpdate()->firstOrFail();
-            if (!in_array($order->status,['draft','ordered'],true) || $order->items()->where('received_quantity','>',0)->exists()) throw ValidationException::withMessages(['order'=>'An order with received stock cannot be cancelled.']);
-            $order->update(['status'=>'cancelled']);
-        });
-        return back()->with('success','Order cancelled.');
-    }
     public function destroy(SupplierOrder $supplierOrder)
     {
         DB::transaction(function () use ($supplierOrder) {
             $order = SupplierOrder::whereKey($supplierOrder->id)->lockForUpdate()->firstOrFail();
-            if (!in_array($order->status,['draft','cancelled'],true) || $order->items()->where('received_quantity','>',0)->exists()) throw ValidationException::withMessages(['order'=>'Only unreceived draft or cancelled orders can be deleted.']);
+            if (!in_array($order->status,['requested','cancelled'],true) || $order->items()->where('received_quantity','>',0)->exists()) throw ValidationException::withMessages(['order'=>'Only unanswered or cancelled orders can be deleted.']);
             $order->items()->delete(); $order->delete();
         });
         return redirect()->route('supplier-orders.index')->with('success','Order deleted.');
-    }
-
-    public function quickUpdate(Request $request, SupplierOrder $supplierOrder, InventoryService $inventory)
-    {
-        $data=$request->validate(['status'=>'required|in:pending,delivered,cancelled','items'=>'required|array|min:1|max:100',
-            'items.*'=>'required|array:quantity,unit_cost','items.*.quantity'=>'required|integer|min:1|max:1000000',
-            'items.*.unit_cost'=>'required|numeric|min:0|max:9999999999.99|decimal:0,2']);
-        DB::transaction(function () use ($data,$supplierOrder,$inventory,$request) {
-            $order=SupplierOrder::whereKey($supplierOrder->id)->lockForUpdate()->firstOrFail();
-            if (in_array($order->status,['received','cancelled'],true)) throw ValidationException::withMessages(['order'=>'Completed or cancelled orders cannot be changed.']);
-            $items=$order->items()->orderBy('product_id')->lockForUpdate()->get();
-            if ($items->count() !== count($data['items']) || $items->contains(fn($item)=>!isset($data['items'][$item->id]))) throw ValidationException::withMessages(['items'=>'Order items changed. Reload and try again.']);
-            if ($data['status']==='cancelled' && $items->sum('received_quantity')>0) throw ValidationException::withMessages(['status'=>'This order already has received stock and cannot be cancelled.']);
-            foreach ($items as $item) {
-                $values=$data['items'][$item->id];
-                if ($item->received_quantity>0 && ((int)$values['quantity']!==$item->quantity || (string)number_format((float)$values['unit_cost'],2,'.','')!==(string)$item->unit_cost)) throw ValidationException::withMessages(['items'=>'Items already partly received must keep their original quantities and prices.']);
-                $terms=DB::table('product_supplier')->where('product_id',$item->product_id)->where('supplier_id',$order->supplier_id)->first();
-                if ((int)$values['quantity']!==$item->quantity && $terms && (int)$values['quantity']<$terms->minimum_order_quantity) throw ValidationException::withMessages(['items'=>'Quantity is below the supplier minimum of '.$terms->minimum_order_quantity.'.']);
-                $item->update($values);
-                if ($data['status']==='delivered') {
-                    $remaining=$item->quantity-$item->received_quantity;
-                    if ($remaining>0) {
-                        $stock=Stock::where('product_id',$item->product_id)->lockForUpdate()->first();
-                        if (!$stock) throw ValidationException::withMessages(['stock'=>'Add a stock record for '.$item->product->name.' in Stock Management before marking this order delivered.']);
-                        $inventory->record($stock,$stock->quantity+$remaining,'order_received','Delivered '.$order->order_number,$request->user()->id,$item->id);
-                        $item->update(['received_quantity'=>$item->quantity]);
-                    }
-                }
-            }
-            $order->update(['status'=>match($data['status']) {'delivered'=>'received','cancelled'=>'cancelled',default=>$order->status},'received_at'=>$data['status']==='delivered' ? now() : null]);
-        },3);
-        return redirect()->route('supplier-orders.index')->with('success',$data['status']==='delivered' ? 'Order delivered. Stock updated successfully.' : 'Order updated.');
     }
 }

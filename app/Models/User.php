@@ -22,6 +22,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
+        'supplier_id',
     ];
 
     /**
@@ -46,4 +48,11 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public const ROLES = ['manager' => 'Manager', 'staff' => 'Staff', 'supplier' => 'Supplier'];
+
+    public function supplier() { return $this->belongsTo(Supplier::class); }
+    public function isManager(): bool { return $this->role === 'manager'; }
+    public function isSupplier(): bool { return $this->role === 'supplier'; }
+    public function hasRole(string ...$roles): bool { return in_array($this->role, $roles, true); }
 }

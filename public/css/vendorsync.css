@@ -28,3 +28,57 @@ html:not([data-theme="dark"]) .simple-auth{background:#e5e9eb}
 .simple-auth-card .field input{background:#e9edef}
 
 .module-form-dialog{width:min(680px,calc(100% - 32px));max-height:90vh}.module-form-dialog #module-form-content{margin-top:22px}.module-form-dialog .form-panel{padding:0;border:0;background:transparent;box-shadow:none}.module-form-dialog form>h2{font-size:15px;margin:0 0 15px;color:var(--muted)}.module-form-dialog .form-grid{gap:15px}.module-form-dialog .form-actions{border-top:1px solid var(--line);padding-top:18px;margin-top:22px}.module-form-dialog .field fieldset{margin:0}.module-form-dialog .stock-current{margin-bottom:18px}.module-form-dialog [aria-busy="true"]{opacity:.7}.module-form-dialog .notice{margin-top:10px}body:has(dialog[open]){overflow:hidden}@media(max-width:600px){.module-form-dialog{padding:20px}.module-form-dialog .form-grid{grid-template-columns:1fr}}
+
+/* He & She Coffee brand theme: charcoal + gold from the logo, warm cream surfaces, cafe-cup yellow accents */
+:root{--bg:#f4efe4;--surface:#fffdf8;--sidebar:#1d1b18;--text:#231f1a;--muted:#6b6152;--line:#e3d9c6;--green:#8a6416;--gold:#d4a93f;--gold-soft:#f3d27a;--charcoal:#1d1b18;--soft:#f5ead0;--stripe:#faf6ec;--shadow:0 2px 4px #231f1a12;--orange:#e08a00;--red:#d6284f}
+html[data-theme=dark]{--bg:#141210;--surface:#1f1c18;--sidebar:#0e0d0b;--text:#f2ebdc;--muted:#b4a890;--line:#3a3329;--green:#e0b955;--soft:#2e2719;--stripe:#1a1814;--shadow:0 2px 4px #0006}
+body{font-family:'Segoe UI',Arial,sans-serif}
+/* Sidebar: dark like the cafe counter, gold accents like the logo */
+.sidebar{background:var(--charcoal);border-right-color:#2c2823;color:#efe6d3}
+.brand{border-bottom-color:#2c2823;min-height:110px}
+.brand-logo{width:58px;height:58px;border-radius:50%;object-fit:cover;flex-shrink:0;box-shadow:0 0 0 2px var(--gold),0 4px 10px #0006}
+.brand strong{color:var(--gold-soft);font-size:17px;letter-spacing:-.2px;line-height:1.25}
+.brand small{color:#b9ab8f;font-style:italic;letter-spacing:.3px;font-size:11px;margin-top:3px}
+.sidebar .navigation a,.sidebar .navigation button{color:#e6dcc7}
+.sidebar .navigation a:hover{background:#2b2721;color:#fff}
+.sidebar .navigation .active,.sidebar .navigation .active:hover{background:var(--gold);color:var(--charcoal);box-shadow:0 2px 6px #d4a93f40}
+.sidebar .sidebar-footer{color:#b9ab8f;border-top:1px solid #2c2823}
+.sidebar .account strong{color:#efe6d3}
+.sidebar .avatar{background:#3a3226;color:var(--gold-soft)}
+.sidebar .icon-button{color:#e6dcc7}.sidebar .icon-button:hover{background:#2b2721}
+/* Buttons and accents */
+.primary{background:var(--gold);border-color:var(--gold);color:var(--charcoal);font-weight:600}
+.primary:hover{background:#c39531;border-color:#c39531;color:var(--charcoal)}
+.button:hover{border-color:var(--gold)}
+.summary-card{border-top-color:var(--gold)}
+.summary-icon{color:var(--green)}
+.level-track{background:#eadfc8}.level-fill{background:var(--gold)}
+.badge{color:#4a6a12;background:#eef5dc;border-color:#c8dc9c}
+.notice.success{border-color:#e3c77d}
+.table-scroll{scrollbar-color:#d9c79f transparent}
+.check-label input{accent-color:var(--gold)}
+.required{color:var(--red)}
+html[data-theme=dark] .level-track{background:#3a3329}
+html[data-theme=dark] .badge{color:#c4dd8a;background:#27301a;border-color:#4a5a2a}
+html[data-theme=dark] .badge.low{color:#ffc266;background:#3a2a10;border-color:#6b4a14}
+html[data-theme=dark] .badge.out{color:#ff8fa8;background:#3a1620;border-color:#6b2a3a}
+/* Sign-in / register: cafe photo behind a dark overlay, logo above the card */
+html:not([data-theme="dark"]) .simple-auth,.simple-auth{background:linear-gradient(#141210d9,#141210ee),url('../images/coffee-and-cookies.jpg') center/cover fixed;color:var(--text)}
+.simple-auth-brand{flex-direction:column;gap:12px;color:var(--gold-soft);text-align:center;font-size:22px;letter-spacing:-.2px}
+.simple-auth-brand small{color:#d7c9a8;font-style:italic;font-size:13px}
+.simple-auth-logo{width:120px;height:120px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px var(--gold),0 10px 30px #000a}
+.simple-auth-card{background:var(--surface);border-color:#d4a93f66;border-radius:14px;box-shadow:0 20px 50px #0007}
+.simple-auth-card .field input{background:#fff}
+.simple-auth-card .field input:focus-visible{outline-color:var(--gold)}
+.simple-auth-card .auth-link{border-top-color:var(--line)}
+
+/* Supplier quotes: request -> quote -> accept/reject */
+.badge.info{color:#7a5410;background:#fbefd0;border-color:#e9c97a}
+html[data-theme=dark] .badge.info{color:#f3d27a;background:#3a2f17;border-color:#6b5524}
+.order-step{display:block;background:var(--surface);border-left:4px solid var(--gold);line-height:1.8}.order-step .badge{margin-right:6px}.order-step p{margin:8px 0 0}
+a.order-step:hover{background:var(--soft)}
+.receipt tfoot th{border-bottom:0;font-size:14px}.receipt-total{font-size:17px!important;color:var(--text)}
+.order-decision{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}.order-decision form{display:flex;flex-direction:column;align-items:flex-start;gap:6px}.order-decision h2{font-size:16px;margin:0}.order-decision .field{width:100%}
+.catalog-suppliers .cell-small{color:var(--text);font-size:12px}
+.quote-form .receive-input{text-align:right}
+.order-grand-total{margin-right:auto;font-size:14px}.order-grand-total strong{font-size:18px;margin-left:8px}
