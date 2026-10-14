@@ -42,8 +42,25 @@ const ringgit = value => 'RM ' + value.toLocaleString('en-MY',{minimumFractionDi
     menu?.addEventListener('click', () => { const open = sidebar.classList.toggle('is-open'); menu.setAttribute('aria-expanded', String(open)); });
     document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
     document.addEventListener('click', event => { if (!event.target.closest('#sidebar, #menu-toggle')) closeMenu(); });
+    // In-page confirm instead of window.confirm(), which some embedded browsers silently block.
+    const confirmDialog = document.createElement('dialog');
+    confirmDialog.setAttribute('aria-labelledby', 'confirm-message');
+    confirmDialog.innerHTML = '<p id="confirm-message" style="margin:0"></p><form method="dialog" class="dialog-actions"><button class="button" value="cancel">Cancel</button><button class="button primary" value="ok">Confirm</button></form>';
+    document.body.append(confirmDialog);
+    let confirmedForm = null;
     document.querySelectorAll('form[data-confirm]').forEach(form => form.addEventListener('submit', event => {
-        if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+        if (confirmedForm === form) { confirmedForm = null; return; }
+        event.preventDefault();
+        const submitter = event.submitter;
+        confirmDialog.querySelector('#confirm-message').textContent = form.dataset.confirm;
+        confirmDialog.returnValue = '';
+        confirmDialog.onclose = () => {
+            if (confirmDialog.returnValue !== 'ok') return;
+            confirmedForm = form;
+            form.requestSubmit(submitter);
+        };
+        confirmDialog.showModal();
+        confirmDialog.querySelector('[value=ok]').focus();
     }));
     const orderForm = document.getElementById('order-form');
     if (orderForm) {
