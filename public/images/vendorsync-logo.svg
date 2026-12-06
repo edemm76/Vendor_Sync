@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+  <title id="title">VendorSync inventory and supplier sync logo</title>
+  <rect width="96" height="96" rx="22" fill="#1d1b18"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m48 28 19 10v22L48 70 29 60V38Z" stroke="#f4efe4" stroke-width="3.5"/>
+    <path d="m29 38 19 10 19-10M48 48v22M39 33l19 10v9" stroke="#d4a93f" stroke-width="3.5"/>
+    <path d="M19 39a31 31 0 0 1 53-13m-1-10 2 11-11 1M77 57a31 31 0 0 1-53 13m1 10-2-11 11-1" stroke="#d4a93f" stroke-width="4"/>
+  </g>
+</svg>
