@@ -371,7 +371,11 @@ class VendorSyncTest extends TestCase
         $this->assertSame('cancelled',$order->fresh()->status); $this->assertSame('Out of stock until November',$order->fresh()->cancel_reason);
         $this->post(route('portal.orders.accept',$order))->assertSessionHasErrors('order');
         $this->actingAs(User::where('role','staff')->firstOrFail());
-        $this->get(route('supplier-orders.show',$order))->assertOk()->assertSee('Out of stock until November')->assertSee('(supplier)');
+        $this->get(route('supplier-orders.show',$order))->assertOk()->assertSee('Out of stock until November')->assertSee('(supplier)')->assertDontSee('Delete order')->assertDontSee('Cancel order');
+        // A declined order is kept as history: staff can neither cancel nor delete it.
+        $this->post(route('supplier-orders.cancel',$order),['reason'=>'Trying to cancel'])->assertSessionHasErrors('order');
+        $this->delete(route('supplier-orders.destroy',$order))->assertSessionHasErrors('order');
+        $this->assertDatabaseHas('supplier_orders',['id'=>$order->id,'status'=>'cancelled','cancel_reason'=>'Out of stock until November']);
     }
     public function test_staff_cancel_requires_a_reason_that_the_supplier_sees(): void
     {

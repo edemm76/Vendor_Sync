@@ -165,7 +165,7 @@ class SupplierOrderController extends Controller
     {
         DB::transaction(function () use ($supplierOrder) {
             $order = SupplierOrder::whereKey($supplierOrder->id)->lockForUpdate()->firstOrFail();
-            if (!in_array($order->status,['requested','cancelled'],true) || $order->items()->where('received_quantity','>',0)->exists()) throw ValidationException::withMessages(['order'=>'Only unanswered or cancelled orders can be deleted.']);
+            if (!$order->can_be_deleted) throw ValidationException::withMessages(['order'=>$order->responded_at ? 'The supplier has already answered this order, so it is kept in the order history and cannot be deleted.' : 'Only unanswered or cancelled orders can be deleted.']);
             $order->items()->delete(); $order->delete();
         });
         return redirect()->route('supplier-orders.index')->with('success','Order deleted.');
