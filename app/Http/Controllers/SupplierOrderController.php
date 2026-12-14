@@ -58,6 +58,10 @@ class SupplierOrderController extends Controller
             'items.*'=>'required|array:product_id,quantity',
             'items.*.product_id'=>['required','integer','distinct',Rule::exists('products','id')->where('status','active')],
             'items.*.quantity'=>'required|integer|min:1|max:1000000',
+        ], [
+            // DEF-04 (QAS-06): say why the supplier was refused instead of "The selected supplier id is invalid."
+            'supplier_id.exists'=>'This supplier is inactive and cannot receive new orders.',
+            'items.*.product_id.exists'=>'This product is inactive and cannot be ordered.',
         ]);
         foreach ($data['items'] as $key=>$item) {
             $link = DB::table('product_supplier')->where('product_id',$item['product_id'])->where('supplier_id',$data['supplier_id'])->first();
