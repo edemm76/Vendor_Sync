@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title','Orders from He & She Coffee')
+@section('title','Supplier orders')
 @section('subtitle','Accept new orders, or decline them with a reason.')
 @section('content')
 @if($newCount && request('status')!=='requested')<a class="notice order-step" href="{{ route('portal.orders.index',['status'=>'requested']) }}"><x-status value="requested"/> {{ $newCount }} new {{ $newCount === 1 ? 'order needs' : 'orders need' }} your answer →</a>@endif
