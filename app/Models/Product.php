@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class Product extends Model
 {
     protected $fillable = ['name', 'sku', 'category', 'unit', 'description', 'unit_price', 'image_path', 'status'];
+    // Maintain Data Integrity: read the price back exactly as stored (2 decimal places).
     protected function casts(): array { return ['unit_price' => 'decimal:2']; }
     public const CATEGORIES = ['Coffee Beans & Tea', 'Milk & Dairy', 'Syrups, Sauces & Powders', 'Bakery & Desserts', 'Food Ingredients', 'Cups, Lids & Packaging', 'Cleaning & Hygiene', 'Equipment & Spare Parts', 'Other'];
     public const UNITS = ['kg', 'g', 'litre', 'ml', 'bottle', 'pack', 'box', 'bag', 'carton', 'piece'];

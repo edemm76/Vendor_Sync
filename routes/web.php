@@ -30,6 +30,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('suppliers', SupplierController::class)->only(['index', 'show']);
         Route::get('/stocks/low-stock', [StockController::class, 'index'])->name('stocks.low-stock');
         Route::post('/stocks/{stock}/adjust', [StockController::class, 'adjust'])->name('stocks.adjust');
+        Route::post('/stocks/{stock}/stock-in', [StockController::class, 'stockIn'])->name('stocks.stock-in');
+        Route::post('/stocks/{stock}/stock-out', [StockController::class, 'stockOut'])->name('stocks.stock-out');
         Route::resource('stocks', StockController::class)->except(['destroy']);
         Route::post('/supplier-orders/{supplier_order}/cancel', [SupplierOrderController::class, 'cancel'])->name('supplier-orders.cancel');
         Route::post('/supplier-orders/{supplier_order}/deliver', [SupplierOrderController::class, 'deliver'])->name('supplier-orders.deliver');

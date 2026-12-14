@@ -63,10 +63,7 @@ class StockController extends Controller
         $settings = $this->settings($request);
         $data = $request->validate(['quantity' => 'required|integer|min:0|max:1000000', 'expected_quantity' => 'required|integer|min:0|max:1000000', 'reason' => 'nullable|string|max:255']);
         if ((int)$data['quantity'] !== (int)$data['expected_quantity'] && empty(trim($data['reason'] ?? ''))) throw ValidationException::withMessages(['reason' => 'Enter a reason when changing the quantity.']);
-        DB::transaction(function () use ($stock, $settings, $data, $inventory, $request) {
-            $inventory->adjust($stock, (int)$data['quantity'], (int)$data['expected_quantity'], $data['reason'] ?? 'Stock settings updated', $request->user()->id);
-            $stock->update($settings);
-        });
+        $inventory->adjust($stock, (int)$data['quantity'], (int)$data['expected_quantity'], $data['reason'] ?? 'Stock settings updated', $request->user()->id, $settings);
         return redirect()->route('stocks.show', $stock)->with('success', 'Stock record updated.');
     }
     public function adjust(Request $request, Stock $stock, InventoryService $inventory)
@@ -75,6 +72,28 @@ class StockController extends Controller
         $inventory->adjust($stock, (int)$data['quantity'], (int)$data['expected_quantity'], $data['reason'], $request->user()->id);
         return redirect()->route('stocks.show', $stock)->with('success', 'Stock adjustment saved.');
     }
+    private function transactionData(Request $request): array
+    {
+        return $request->validate([
+            'quantity' => 'required|integer|min:1|max:1000000',
+            'reason' => 'required|string|max:255',
+        ]);
+    }
+
+    public function stockIn(Request $request, Stock $stock, InventoryService $inventory)
+    {
+        $data = $this->transactionData($request);
+        $inventory->stockIn($stock, (int)$data['quantity'], $data['reason'], $request->user()->id);
+        return redirect()->route('stocks.show', $stock)->with('success', 'Stock-in recorded.');
+    }
+
+    public function stockOut(Request $request, Stock $stock, InventoryService $inventory)
+    {
+        $data = $this->transactionData($request);
+        $inventory->stockOut($stock, (int)$data['quantity'], $data['reason'], $request->user()->id);
+        return redirect()->route('stocks.show', $stock)->with('success', 'Stock-out recorded.');
+    }
+
     public function destroy(Stock $stock)
     {
         DB::transaction(function () use ($stock) {

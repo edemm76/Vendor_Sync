@@ -206,6 +206,11 @@ document.querySelectorAll('[data-close-dialog]').forEach(button => button.addEve
             }
             if (response.status === 401 || (response.redirected && new URL(response.url).pathname.endsWith('/login'))) { location.assign(response.url); return; }
             if (!response.ok) throw new Error(response.status === 419 ? 'Your session expired. Refresh the page and try again.' : 'Could not save. Your entries are still here; please try again.');
+            // A controller can answer with {redirect} so its success message is still there on the next page.
+            if ((response.headers.get('content-type') || '').includes('application/json')) {
+                const result = await response.json();
+                if (result.redirect) { location.assign(result.redirect); return; }
+            }
             // Follow the normal controller destination so newly created records are easy to find.
             location.assign(response.redirected ? response.url : location.href);
         } catch (error) {
