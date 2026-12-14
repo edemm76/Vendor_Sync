@@ -29,7 +29,7 @@ html:not([data-theme="dark"]) .simple-auth{background:#e5e9eb}
 
 .module-form-dialog{width:min(680px,calc(100% - 32px));max-height:90vh}.module-form-dialog #module-form-content{margin-top:22px}.module-form-dialog .form-panel{padding:0;border:0;background:transparent;box-shadow:none}.module-form-dialog form>h2{font-size:15px;margin:0 0 15px;color:var(--muted)}.module-form-dialog .form-grid{gap:15px}.module-form-dialog .form-actions{border-top:1px solid var(--line);padding-top:18px;margin-top:22px}.module-form-dialog .field fieldset{margin:0}.module-form-dialog .stock-current{margin-bottom:18px}.module-form-dialog [aria-busy="true"]{opacity:.7}.module-form-dialog .notice{margin-top:10px}body:has(dialog[open]){overflow:hidden}@media(max-width:600px){.module-form-dialog{padding:20px}.module-form-dialog .form-grid{grid-template-columns:1fr}}
 
-/* VendorSync theme: charcoal, gold accents and warm cream surfaces */
+/* He & She Coffee brand theme: charcoal + gold from the logo, warm cream surfaces, cafe-cup yellow accents */
 :root{--bg:#f4efe4;--surface:#fffdf8;--sidebar:#1d1b18;--text:#231f1a;--muted:#6b6152;--line:#e3d9c6;--green:#8a6416;--gold:#d4a93f;--gold-soft:#f3d27a;--charcoal:#1d1b18;--soft:#f5ead0;--stripe:#faf6ec;--shadow:0 2px 4px #231f1a12;--orange:#e08a00;--red:#d6284f}
 html[data-theme=dark]{--bg:#141210;--surface:#1f1c18;--sidebar:#0e0d0b;--text:#f2ebdc;--muted:#b4a890;--line:#3a3329;--green:#e0b955;--soft:#2e2719;--stripe:#1a1814;--shadow:0 2px 4px #0006}
 body{font-family:'Segoe UI',Arial,sans-serif}
@@ -62,8 +62,8 @@ html[data-theme=dark] .level-track{background:#3a3329}
 html[data-theme=dark] .badge{color:#c4dd8a;background:#27301a;border-color:#4a5a2a}
 html[data-theme=dark] .badge.low{color:#ffc266;background:#3a2a10;border-color:#6b4a14}
 html[data-theme=dark] .badge.out{color:#ff8fa8;background:#3a1620;border-color:#6b2a3a}
-/* Sign-in / register: neutral inventory illustration behind a dark overlay, logo above the card */
-html:not([data-theme="dark"]) .simple-auth,.simple-auth{background:linear-gradient(#141210d9,#141210ee),url('../images/inventory-background.svg') center/cover fixed;color:var(--text)}
+/* Sign-in / register: cafe photo behind a dark overlay, logo above the card */
+html:not([data-theme="dark"]) .simple-auth,.simple-auth{background:linear-gradient(#141210d9,#141210ee),url('../images/coffee-and-cookies.jpg') center/cover fixed;color:var(--text)}
 .simple-auth-brand{flex-direction:column;gap:12px;color:var(--gold-soft);text-align:center;font-size:22px;letter-spacing:-.2px}
 .simple-auth-brand small{color:#d7c9a8;font-style:italic;font-size:13px}
 .simple-auth-logo{width:120px;height:120px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 3px var(--gold),0 10px 30px #000a}
