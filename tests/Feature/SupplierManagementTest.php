@@ -200,6 +200,20 @@ class SupplierManagementTest extends TestCase
         $this->get($profile)->assertSee($product->name)->assertSee($order->order_number)->assertDontSee($newOrder);
         $this->get(route('suppliers.index'))->assertDontSee($newOrder);
 
+        $assignment = [
+            'supplier_id' => $supplier->id,
+            'order_date' => today()->toDateString(),
+            'items' => [['product_id' => $product->id, 'quantity' => 2]],
+        ];
+        $this->post(route('supplier-orders.store'), $assignment)->assertSessionHasErrors('supplier_id');
+        $this->assertDatabaseCount('supplier_orders', 1);
+
+        $otherSupplier = $this->supplier();
+        $otherOrder = $this->order($otherSupplier);
+        $this->put(route('supplier-orders.update', $otherOrder), $assignment)
+            ->assertSessionHasErrors('supplier_id');
+        $this->assertSame($otherSupplier->id, $otherOrder->fresh()->supplier_id);
+
         foreach ([$accountless, $wrongRole] as $ineligible) {
             $shortcut = route('supplier-orders.create', ['supplier_id' => $ineligible->id]);
             $this->get(route('suppliers.index'))->assertDontSee($shortcut);
@@ -307,7 +321,8 @@ class SupplierManagementTest extends TestCase
         $this->get($detail)->assertSee('You accepted this order')->assertDontSee('Accept order');
 
         $this->travel(1)->hours();
-        $this->post($accept, ['supplier_note' => 'Replacement note'])->assertSessionHasErrors('order');
+        $this->post($accept, ['supplier_note' => 'Replacement note'])
+            ->assertRedirect($detail)->assertSessionHasErrors('order');
         $this->post(route('portal.orders.decline', $order), ['reason' => 'Changed decision'])->assertSessionHasErrors('order');
         $this->assertSame($accepted->getAttributes(), $order->fresh()->getAttributes());
         $this->assertDatabaseCount('stock_movements', 0);
@@ -338,7 +353,8 @@ class SupplierManagementTest extends TestCase
         $this->assertNotNull($declined->responded_at);
 
         $this->travel(1)->hours();
-        $this->post($decline, ['reason' => 'Different reason'])->assertSessionHasErrors('order');
+        $this->post($decline, ['reason' => 'Different reason'])
+            ->assertRedirect($detail)->assertSessionHasErrors('order');
         $this->post(route('portal.orders.accept', $order))->assertSessionHasErrors('order');
         $this->assertSame($declined->getAttributes(), $order->fresh()->getAttributes());
         $this->assertDatabaseCount('stock_movements', 0);
@@ -505,6 +521,89 @@ class SupplierManagementTest extends TestCase
             ->assertViewHas('orders', fn ($orders) => $orders->currentPage() === 2)
             ->assertSee($olderOrder->order_number)->assertDontSee($newestOrder->order_number)
             ->assertSee(route('suppliers.index'));
+    }
+
+    public function test_sm23_supplier_registration_and_edits_store_the_same_canonical_login_email(): void
+    {
+        $this->signInManager();
+        $this->post(route('suppliers.store'), $this->registration([
+            'email' => '  Mixed.Case@Example.TEST  ',
+        ]))->assertSessionHasNoErrors();
+
+        $supplier = Supplier::sole();
+        $account = $supplier->account()->sole();
+        $this->assertSame('mixed.case@example.test', $supplier->email);
+        $this->assertSame($supplier->email, $account->email);
+
+        $this->post(route('suppliers.store'), $this->registration([
+            'email' => '  MIXED.CASE@example.test  ',
+        ]))->assertSessionHasErrors('email');
+        $this->assertDatabaseCount('suppliers', 1);
+
+        $this->put(route('suppliers.update', $supplier), [
+            'name' => $supplier->name,
+            'status' => $supplier->status,
+            'email' => '  New.Orders@Example.TEST  ',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame('new.orders@example.test', $supplier->fresh()->email);
+        $this->assertSame('new.orders@example.test', $account->fresh()->email);
+        $this->assertSame($account->id, $supplier->account()->sole()->id);
+        $this->assertDatabaseCount('users', 2);
+    }
+
+    public function test_sm24_decline_confirmation_and_validation_keep_the_order_context(): void
+    {
+        $supplier = $this->supplier();
+        $order = $this->order($supplier);
+        $this->actingAs($supplier->account);
+        $context = ['status' => 'requested', 'page' => 2];
+        $list = route('portal.orders.index', $context);
+        $detail = route('portal.orders.show', ['order' => $order] + $context);
+        $decline = route('portal.orders.decline', ['order' => $order] + $context);
+
+        $this->get($detail)->assertOk()
+            ->assertSee('data-confirm="Accept this order for RM ', false)
+            ->assertSee('data-confirm="Decline this order? The cafe will see your reason."', false);
+
+        $this->from($list)->post($decline, ['reason' => 'No'])
+            ->assertRedirect($detail)->assertSessionHasErrors('reason')->assertSessionHasInput('reason', 'No');
+        $this->assertSame('requested', $order->fresh()->status);
+        $this->get($detail)->assertOk()->assertSee($list)
+            ->assertSee(__('validation.min.string', ['attribute' => 'reason', 'min' => 3]))
+            ->assertSee('>No</textarea>', false);
+
+        $reason = 'No inventory available';
+        $this->post($decline, ['reason' => $reason])->assertRedirect($detail)->assertSessionHasNoErrors();
+        $this->assertSame('cancelled', $order->fresh()->status);
+        $this->assertSame($reason, $order->fresh()->cancel_reason);
+    }
+
+    public function test_sm25_acceptance_validation_restores_form_values_and_rejects_invalid_shapes(): void
+    {
+        $supplier = $this->supplier();
+        $order = $this->order($supplier);
+        $this->actingAs($supplier->account);
+        $context = ['status' => 'requested', 'page' => 2];
+        $detail = route('portal.orders.show', ['order' => $order] + $context);
+        $accept = route('portal.orders.accept', ['order' => $order] + $context);
+        $date = now('Asia/Kuala_Lumpur')->subDay()->toDateString();
+        $note = 'Available next week';
+
+        $this->from(route('portal.orders.index', $context))->post($accept, [
+            'expected_delivery_date' => $date,
+            'supplier_note' => $note,
+        ])->assertRedirect($detail)->assertSessionHasErrors('expected_delivery_date')
+            ->assertSessionHasInput('expected_delivery_date', $date)->assertSessionHasInput('supplier_note', $note);
+        $this->get($detail)->assertOk()->assertSee('value="'.$date.'"', false)->assertSee($note);
+
+        $malformed = ['expected_delivery_date' => [$date], 'supplier_note' => [$note], 'reason' => [$note]];
+        $this->postJson($accept, $malformed)->assertUnprocessable()
+            ->assertJsonValidationErrors(['expected_delivery_date', 'supplier_note']);
+        $this->post($accept, $malformed)->assertRedirect($detail)
+            ->assertSessionHasErrors(['expected_delivery_date', 'supplier_note']);
+        $this->get($detail)->assertOk()->assertSee('Please check the following:');
+        $this->assertSame('requested', $order->fresh()->status);
     }
 
     private function signInManager(): User

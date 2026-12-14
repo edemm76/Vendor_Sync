@@ -37,6 +37,23 @@ class SupplierPortalController extends Controller
     {
         return now('Asia/Kuala_Lumpur')->toDateString();
     }
+    private function validatedDecision(Request $request, array $rules, string $orderUrl): array
+    {
+        $validator = Validator::make($request->all(), $rules);
+
+        if ($validator->fails()) {
+            $response = null;
+            if (!$request->expectsJson()) {
+                // The order form can restore text and intentionally cleared fields.
+                $input = array_filter($request->only(array_keys($rules)), fn ($value) => is_string($value) || $value === null);
+                $response = redirect($orderUrl)->withErrors($validator)->withInput($input);
+            }
+
+            throw new ValidationException($validator, $response);
+        }
+
+        return $validator->validated();
+    }
     public function index(Request $request)
     {
         $listContext = $this->listContext($request);
@@ -65,29 +82,35 @@ class SupplierPortalController extends Controller
     public function accept(Request $request, SupplierOrder $order)
     {
         $this->ownOrder($request,$order);
-        $listContext = $this->listContext($request);
-        $data = $request->validate([
+        $orderUrl = route('portal.orders.show', ['order' => $order] + $this->listContext($request));
+        $data = $this->validatedDecision($request, [
             'expected_delivery_date' => 'nullable|date_format:Y-m-d|after_or_equal:'.$this->minimumDeliveryDate(),
             'supplier_note'=>'nullable|string|max:2000',
-        ]);
-        DB::transaction(function () use ($request, $order, $data) {
+        ], $orderUrl);
+        DB::transaction(function () use ($request, $order, $data, $orderUrl) {
             $locked = $this->lockOwnedOrder($request, $order);
-            if ($locked->status !== 'requested') throw ValidationException::withMessages(['order'=>'This order has already been answered or cancelled.']);
+            if ($locked->status !== 'requested') {
+                throw ValidationException::withMessages(['order' => 'This order has already been answered or cancelled.'])
+                    ->redirectTo($orderUrl);
+            }
             $locked->update(['status'=>'ordered','responded_at'=>now(),'supplier_note'=>$data['supplier_note'] ?? null,
                 'expected_delivery_date'=>$data['expected_delivery_date'] ?? $locked->expected_delivery_date]);
         });
-        return redirect()->route('portal.orders.show', ['order' => $order] + $listContext)->with('success','Order accepted. Please deliver the items to the cafe.');
+        return redirect($orderUrl)->with('success','Order accepted. Please deliver the items to the cafe.');
     }
     public function decline(Request $request, SupplierOrder $order)
     {
         $this->ownOrder($request,$order);
-        $listContext = $this->listContext($request);
-        $data = $request->validate(['reason'=>'required|string|min:3|max:1000']);
-        DB::transaction(function () use ($order,$data,$request) {
+        $orderUrl = route('portal.orders.show', ['order' => $order] + $this->listContext($request));
+        $data = $this->validatedDecision($request, ['reason' => 'required|string|min:3|max:1000'], $orderUrl);
+        DB::transaction(function () use ($request, $order, $data, $orderUrl) {
             $locked = $this->lockOwnedOrder($request, $order);
-            if ($locked->status !== 'requested') throw ValidationException::withMessages(['order'=>'Only new orders can be declined.']);
+            if ($locked->status !== 'requested') {
+                throw ValidationException::withMessages(['order' => 'Only new orders can be declined.'])
+                    ->redirectTo($orderUrl);
+            }
             $locked->update(['status'=>'cancelled','cancel_reason'=>$data['reason'],'cancelled_by'=>$request->user()->id,'responded_at'=>now()]);
         });
-        return redirect()->route('portal.orders.show', ['order' => $order] + $listContext)->with('success','Order declined. The cafe can see your reason.');
+        return redirect($orderUrl)->with('success','Order declined. The cafe can see your reason.');
     }
 }
