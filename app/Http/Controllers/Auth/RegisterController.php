@@ -21,6 +21,6 @@ class RegisterController extends Controller
         $user = User::create($data + ['role' => User::exists() ? 'staff' : 'manager']);
         Auth::login($user);
         $request->session()->regenerate();
-        return redirect()->route('dashboard')->with('success', 'Welcome to He & She Coffee VendorSync.');
+        return redirect()->route('dashboard')->with('success', 'Welcome to VendorSync.');
     }
 }

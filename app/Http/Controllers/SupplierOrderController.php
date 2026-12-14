@@ -123,7 +123,7 @@ class SupplierOrderController extends Controller
                 if ($remaining <= 0) continue;
                 $stock = Stock::where('product_id',$item->product_id)->lockForUpdate()->first();
                 if (!$stock) throw ValidationException::withMessages(['stock'=>'Add a stock record for '.$item->product->name.' in Stock before marking this order delivered.']);
-                $inventory->record($stock,$stock->quantity+$remaining,'order_received','Delivered '.$order->order_number,$request->user()->id,$item->id);
+                $inventory->receiveLocked($stock,$remaining,'Delivered '.$order->order_number,$request->user()->id,$item->id);
                 $item->update(['received_quantity'=>$item->quantity]);
             }
             $order->update(['status'=>'received','received_at'=>now()]);
@@ -151,7 +151,7 @@ class SupplierOrderController extends Controller
                 if ($quantity === 0) continue;
                 $stock = Stock::where('product_id',$item->product_id)->lockForUpdate()->first();
                 if (!$stock) throw ValidationException::withMessages(['receipts'=>'Create a stock record for '.$item->product->name.' before receiving it.']);
-                $inventory->record($stock,$stock->quantity + $quantity,'order_received','Received '.$order->order_number,$request->user()->id,$item->id);
+                $inventory->receiveLocked($stock,$quantity,'Received '.$order->order_number,$request->user()->id,$item->id);
                 $item->update(['received_quantity'=>$item->received_quantity + $quantity]);
                 $total += $quantity;
             }
