@@ -358,7 +358,8 @@ class VendorSyncTest extends TestCase
     public function test_supplier_declines_with_reason_and_only_sees_its_own_orders(): void
     {
         $this->team('staff'); $order=$this->request();
-        $this->actingAs($this->supplierLogin($this->supplier('Other supplier')));
+        $otherSupplier = $this->supplier('Other supplier');
+        $this->actingAs($otherSupplier->account()->sole());
         $this->get(route('portal.orders.index'))->assertOk()->assertDontSee($order->order_number);
         $this->get(route('portal.orders.show',$order))->assertNotFound();
         $this->post(route('portal.orders.accept',$order))->assertNotFound();
