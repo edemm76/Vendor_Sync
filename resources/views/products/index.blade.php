@@ -5,13 +5,17 @@
 <div class="catalog-toolbar">
     <span class="catalog-count"><span data-icon="box"></span>{{ $products->total() }} {{ $products->total() === 1 ? 'product' : 'products' }}</span>
     <form method="GET" class="catalog-toolbar-controls">
-        @if(request('q'))<input type="hidden" name="q" value="{{ request('q') }}">@endif
+        <input type="search" name="q" value="{{ request('q') }}" placeholder="Search name or SKU" aria-label="Search products by name or SKU">
+        <select name="category" aria-label="Filter products by category" data-auto-submit>
+            <option value="">All categories</option>
+            @foreach($categories as $category)<option value="{{ $category }}" @selected(request('category') === $category)>{{ $category }}</option>@endforeach
+        </select>
         <select name="status" aria-label="Filter products by status" data-auto-submit>
             <option value="">All statuses</option>
             <option value="active" @selected(request('status') === 'active')>Active products</option>
             <option value="inactive" @selected(request('status') === 'inactive')>Inactive products</option>
         </select>
-        <noscript><button class="button">Filter</button></noscript>
+        <button class="button">Search</button>
         @if(auth()->user()->isManager())<a class="button primary" href="{{ route('products.create') }}"><span class="catalog-plus" aria-hidden="true">+</span> Add Product</a>@endif
     </form>
 </div>
