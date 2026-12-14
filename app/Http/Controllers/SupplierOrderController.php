@@ -68,10 +68,22 @@ class SupplierOrderController extends Controller
         if (!Supplier::whereKey($data['supplier_id'])->has('account')->exists()) throw ValidationException::withMessages(['supplier_id'=>'This supplier has no login yet, so it cannot answer orders. Ask a manager to add one.']);
         return $data;
     }
+    // DEF-006: the validation above is only early feedback. The decision that counts is made here,
+    // inside the order transaction, with the supplier row locked (SELECT ... FOR UPDATE). Supplier
+    // updates (SupplierController::update) lock the same row, so a deactivation either finishes
+    // before this check sees the supplier or waits until the order is committed.
+    private function lockEligibleSupplier(int $supplierId): Supplier
+    {
+        $supplier = Supplier::whereKey($supplierId)->lockForUpdate()->first();
+        if (!$supplier || $supplier->status !== 'active') throw ValidationException::withMessages(['supplier_id'=>'This supplier is inactive and cannot receive new orders.']);
+        if (!$supplier->account()->exists()) throw ValidationException::withMessages(['supplier_id'=>'This supplier has no login yet, so it cannot answer orders. Ask a manager to add one.']);
+        return $supplier;
+    }
     public function store(Request $request)
     {
         $data = $this->data($request);
         $order = DB::transaction(function () use ($data,$request) {
+            $this->lockEligibleSupplier((int) $data['supplier_id']);   // DEF-006: final check under the supplier lock
             $items = $data['items']; unset($data['items']);
             $order = SupplierOrder::create($data + ['created_by'=>$request->user()->id,'status'=>'requested','order_number'=>'PO-'.now('Asia/Kuala_Lumpur')->format('Ymd').'-'.Str::upper(Str::random(8))]);
             $order->items()->createMany($items);
@@ -93,6 +105,8 @@ class SupplierOrderController extends Controller
     {
         $data = $this->data($request);
         DB::transaction(function () use ($data,$supplierOrder) {
+            // DEF-006: lock order is always supplier first, then order, so this cannot deadlock with a supplier update.
+            $this->lockEligibleSupplier((int) $data['supplier_id']);
             $order = SupplierOrder::whereKey($supplierOrder->id)->lockForUpdate()->firstOrFail();
             if ($order->status !== 'requested') throw ValidationException::withMessages(['order'=>'The supplier has already answered. This order can no longer be edited.']);
             $items = $data['items']; unset($data['items']);
