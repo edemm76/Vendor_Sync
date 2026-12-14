@@ -1,0 +1,30 @@
+[
+    {
+        "case":  "TC11",
+        "measured_requests":  100,
+        "successful_requests":  100,
+        "failed_requests":  0,
+        "p95_ms":  628.6999999999999,
+        "average_ms":  482.1200000000001,
+        "error_percent":  0.0,
+        "throughput_requests_per_second":  2.049348307238298,
+        "minimum_ms":  318.0,
+        "maximum_ms":  723.0,
+        "setup_and_warmup_samples":  5,
+        "pass":  true
+    },
+    {
+        "case":  "TC13",
+        "measured_requests":  100,
+        "successful_requests":  100,
+        "failed_requests":  0,
+        "p95_ms":  320.74999999999994,
+        "average_ms":  245.51000000000002,
+        "error_percent":  0.0,
+        "throughput_requests_per_second":  4.017516371379213,
+        "minimum_ms":  197.0,
+        "maximum_ms":  400.0,
+        "setup_and_warmup_samples":  5,
+        "pass":  true
+    }
+]

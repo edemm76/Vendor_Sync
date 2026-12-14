@@ -1,0 +1,6 @@
+timeStamp,elapsed,label,responseCode,responseMessage,threadName,dataType,success,failureMessage,bytes,sentBytes,grpThreads,allThreads,URL,Latency,IdleTime,Connect
+1797192703026,416,Setup login form,200,OK,One authenticated user 1-1,text,true,,2837,122,1,1,http://127.0.0.1:8011/login,412,0,27
+1797192704172,1527,Setup authenticate,200,OK,One authenticated user 1-1,text,true,,10124,1927,1,1,http://127.0.0.1:8011/dashboard,927,0,3
+1797192704172,936,Setup authenticate-0,302,Found,One authenticated user 1-1,text,true,,1574,1065,1,1,http://127.0.0.1:8011/login,927,0,3
+1797192705110,589,Setup authenticate-1,200,OK,One authenticated user 1-1,text,true,,8550,862,1,1,http://127.0.0.1:8011/dashboard,586,0,2
+1797192705979,573,Warmup,200,OK,One authenticated user 1-1,text,true,,19516,870,1,1,http://127.0.0.1:8011/stocks?status=low,566,0,3

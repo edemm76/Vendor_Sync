@@ -1,0 +1,96 @@
+﻿{
+    "captured_at": "2026-12-14T04:08:59+08:00",
+    "server": "10.4.32-MariaDB",
+    "php_cli": "8.2.12",
+    "vendorsync": {
+        "users": {
+            "count": 4,
+            "sha256": "711b10b125fae1d8621a50ccdc46f9bb4f63f0817425df51aa6f2b86a88913db"
+        },
+        "products": {
+            "count": 5,
+            "sha256": "4bdd72564abb1413d1400b8cad3944f1db73e367a1cda56001dd4690e279f5f4"
+        },
+        "suppliers": {
+            "count": 1,
+            "sha256": "e65d721a605cf9c399d5f6bffd6d2d7bd18c5915003f54cfbbfdad71284571f4"
+        },
+        "stocks": {
+            "count": 5,
+            "sha256": "b0a3ea326ba5b68e11099f38b9e72cde25a058ec9c775b4d2e2a13c0ad2752dc"
+        },
+        "stock_movements": {
+            "count": 14,
+            "sha256": "53e4c9c5997f396337fea0af9451d3e06f82faad40c4239398c3b4d68846250a"
+        },
+        "supplier_orders": {
+            "count": 7,
+            "sha256": "10621c7b8b4fbefb7ce789b1ff4ff11d62d8a53222875ef8d1ea22784c459fa6"
+        },
+        "supplier_order_items": {
+            "count": 7,
+            "sha256": "9c7580d9ae71aaa3b63c9d62779a9a6bc9a68d9917e15d9759d7e7cf208af134"
+        },
+        "product_supplier": {
+            "count": 5,
+            "sha256": "46e2153bd824b33c6c3ed8c1fa89338456fd067be27dba6f47a912c695a99221"
+        }
+    },
+    "vendorsync_testing": {
+        "users": {
+            "count": 1,
+            "sha256": "500b1b930737c94433feacd833e1fe2c136946717c403f3a69997f7a50be38a3"
+        },
+        "products": {
+            "count": 1000,
+            "sha256": "f719cb826e2a199444a53c9fe290155b2a7f938bbb2d8ec10a237aad671c24a4"
+        },
+        "suppliers": {
+            "count": 1,
+            "sha256": "bc8c1a47b325186f93f517edf940416933f40c276b608fdc114d0cfa77d74068"
+        },
+        "stocks": {
+            "count": 1000,
+            "sha256": "8f76eda3c11436829e24c7e99b3d36e2b19387c4e4836ffd13ed3010921a12fc"
+        },
+        "stock_movements": {
+            "count": 900,
+            "sha256": "916dadbd07fb165e6318f2d707f0456ca6c1f0eb374c22790a0696cd7be30004"
+        },
+        "supplier_orders": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "supplier_order_items": {
+            "count": 0,
+            "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "product_supplier": {
+            "count": 1000,
+            "sha256": "db431f644e4e74a78498699f25534ab9d1ccb69ca3c39f04cd5fc5136d9dbfd9"
+        }
+    },
+    "distribution": [
+        {
+            "quantity": 0,
+            "reorder_level": 10,
+            "records": 100
+        },
+        {
+            "quantity": 5,
+            "reorder_level": 10,
+            "records": 200
+        },
+        {
+            "quantity": 10,
+            "reorder_level": 10,
+            "records": 100
+        },
+        {
+            "quantity": 15,
+            "reorder_level": 10,
+            "records": 600
+        }
+    ],
+    "low_matches": 300
+}

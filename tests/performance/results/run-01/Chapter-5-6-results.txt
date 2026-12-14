@@ -1,0 +1,27 @@
+﻿VendorSync Stock Management | 14 December 2026 | Malaysia time
+
+Chapter 5 - Performance test results
+Case   Endpoint             Successful   P95 ms   Mean ms   Errors   Requests/s   Result
+TC11   /stocks              100/100       628.70   482.12    0.00%    2.05         PASS
+TC13   /stocks?status=low   100/100       320.75   245.51    0.00%    4.02         PASS
+
+Each case required 100 successes and P95 elapsed response time at most 2,000 ms.
+JMeter 5.6.3 CLI, OpenJDK 21.0.10, PHP 8.2.12 development server on loopback,
+MariaDB 10.4.32, vendorsync_testing, 1,000 products and corresponding stocks.
+One authenticated staff session per case, sequential requests, no added delay.
+Each raw file includes setup, authentication redirect subrequests and one warm-up.
+The measured files exclude these. A separate preflight had zero measured loops.
+P95 and mean were checked independently from each measured JTL file.
+TC13 checked a total of 300 matches and 15 distinct first-page products per response.
+Each returned quantity was positive, at most its reorder level and consistent with its SKU.
+Both cases required HTTP 200, authenticated controls and the expected listing content.
+
+Chapter 6 - Interpretation
+Both cases met the SQAP criteria under this local single-user workload. TC11 P95 was
+1,371.30 ms below the limit and TC13 was 1,679.25 ms below it. Runs occurred in separate
+sessions at approximately 04:12 and 09:50 MYT. Differences cannot be attributed solely
+to filtering. Repeated first-page requests do not establish deep-page or multi-user capacity.
+The server restarted between cases. TC11 dashboard generation was recovered from preserved
+raw measurements after a CSV header formatting issue. No TC11 requests were repeated.
+JMeter emitted Java preferences and cookie-manager warnings. All measured HTTP responses
+and assertions succeeded. Before/after hashes matched across eight tables in both schemas.

@@ -1,0 +1,58 @@
+2026-12-14 04:11:40,378 INFO o.a.j.u.JMeterUtils: Setting Locale to en_MY
+2026-12-14 04:11:42,013 INFO o.a.j.JMeter: Loading user properties from: C:\Users\Arin Ja\AppData\Local\Temp\vendorsync-jmeter-tools\apache-jmeter-5.6.3\bin\user.properties
+2026-12-14 04:11:42,015 INFO o.a.j.JMeter: Loading system properties from: C:\Users\Arin Ja\AppData\Local\Temp\vendorsync-jmeter-tools\apache-jmeter-5.6.3\bin\system.properties
+2026-12-14 04:11:42,015 INFO o.a.j.JMeter: Setting JMeter property: jmeter.save.saveservice.assertion_results_failure_message=true
+2026-12-14 04:11:42,027 INFO o.a.j.JMeter: Copyright (c) 1998-2024 The Apache Software Foundation
+2026-12-14 04:11:42,046 INFO o.a.j.JMeter: Version 5.6.3
+2026-12-14 04:11:42,046 INFO o.a.j.JMeter: java.version=21.0.10
+2026-12-14 04:11:42,046 INFO o.a.j.JMeter: java.vm.name=OpenJDK 64-Bit Server VM
+2026-12-14 04:11:42,046 INFO o.a.j.JMeter: os.name=Windows 11
+2026-12-14 04:11:42,047 INFO o.a.j.JMeter: os.arch=amd64
+2026-12-14 04:11:42,047 INFO o.a.j.JMeter: os.version=10.0
+2026-12-14 04:11:42,047 INFO o.a.j.JMeter: file.encoding=UTF-8
+2026-12-14 04:11:42,047 INFO o.a.j.JMeter: java.awt.headless=true
+2026-12-14 04:11:42,047 INFO o.a.j.JMeter: Max memory     =536870912
+2026-12-14 04:11:42,047 INFO o.a.j.JMeter: Available Processors =12
+2026-12-14 04:11:42,056 INFO o.a.j.JMeter: Default Locale=English (Malaysia)
+2026-12-14 04:11:42,056 INFO o.a.j.JMeter: JMeter  Locale=English (Malaysia)
+2026-12-14 04:11:42,056 INFO o.a.j.JMeter: JMeterHome=C:\Users\Arin Ja\AppData\Local\Temp\vendorsync-jmeter-tools\apache-jmeter-5.6.3
+2026-12-14 04:11:42,056 INFO o.a.j.JMeter: user.dir  =C:\xampp\htdocs\Vendor_Sync
+2026-12-14 04:11:42,057 INFO o.a.j.JMeter: PWD       =C:\xampp\htdocs\Vendor_Sync
+2026-12-14 04:11:42,058 INFO o.a.j.JMeter: IP: 10.62.121.241 Name: DESKTOP-EP7PAP3 FullName: DESKTOP-EP7PAP3
+2026-12-14 04:11:42,067 INFO o.a.j.s.FileServer: Default base='C:\xampp\htdocs\Vendor_Sync'
+2026-12-14 04:11:42,068 INFO o.a.j.s.FileServer: Set new base='C:\xampp\htdocs\Vendor_Sync\tests\performance\results\run-01'
+2026-12-14 04:11:42,249 INFO o.a.j.s.SaveService: Testplan (JMX) version: 2.2. Testlog (JTL) version: 2.2
+2026-12-14 04:11:42,273 INFO o.a.j.s.SaveService: Using SaveService properties version 5.0
+2026-12-14 04:11:42,276 INFO o.a.j.s.SaveService: Using SaveService properties file encoding UTF-8
+2026-12-14 04:11:42,278 INFO o.a.j.s.SaveService: Loading file: tests\performance\results\run-01\preflight.jmx
+2026-12-14 04:11:42,308 INFO o.a.j.p.h.c.CookieManager: Settings: Delete null: true Check: true Allow variable: true Save: false Prefix: COOKIE_
+2026-12-14 04:11:42,323 INFO o.a.j.p.h.s.HTTPSamplerBase: Parser for text/html is org.apache.jmeter.protocol.http.parser.LagartoBasedHtmlParser
+2026-12-14 04:11:42,323 INFO o.a.j.p.h.s.HTTPSamplerBase: Parser for application/xhtml+xml is org.apache.jmeter.protocol.http.parser.LagartoBasedHtmlParser
+2026-12-14 04:11:42,323 INFO o.a.j.p.h.s.HTTPSamplerBase: Parser for application/xml is org.apache.jmeter.protocol.http.parser.LagartoBasedHtmlParser
+2026-12-14 04:11:42,323 INFO o.a.j.p.h.s.HTTPSamplerBase: Parser for text/xml is org.apache.jmeter.protocol.http.parser.LagartoBasedHtmlParser
+2026-12-14 04:11:42,323 INFO o.a.j.p.h.s.HTTPSamplerBase: Parser for text/vnd.wap.wml is org.apache.jmeter.protocol.http.parser.RegexpHTMLParser
+2026-12-14 04:11:42,323 INFO o.a.j.p.h.s.HTTPSamplerBase: Parser for text/css is org.apache.jmeter.protocol.http.parser.CssParser
+2026-12-14 04:11:42,355 INFO o.a.j.JMeter: Creating summariser <summary>
+2026-12-14 04:11:42,373 INFO o.a.j.e.StandardJMeterEngine: Running the test!
+2026-12-14 04:11:42,375 INFO o.a.j.s.SampleEvent: List of sample_variables: []
+2026-12-14 04:11:42,375 INFO o.a.j.s.SampleEvent: List of sample_variables: []
+2026-12-14 04:11:42,379 INFO o.a.j.e.u.CompoundVariable: Note: Function class names must contain the string: '.functions.'
+2026-12-14 04:11:42,379 INFO o.a.j.e.u.CompoundVariable: Note: Function class names must not contain the string: '.gui.'
+2026-12-14 04:11:42,833 INFO o.a.j.JMeter: Running test (1797192702833)
+2026-12-14 04:11:42,875 INFO o.a.j.e.StandardJMeterEngine: Starting ThreadGroup: 1 : One authenticated user
+2026-12-14 04:11:42,876 INFO o.a.j.e.StandardJMeterEngine: Starting 1 threads for group One authenticated user.
+2026-12-14 04:11:42,876 INFO o.a.j.e.StandardJMeterEngine: Thread will continue on error
+2026-12-14 04:11:42,876 INFO o.a.j.t.ThreadGroup: Starting thread group... number=1 threads=1 ramp-up=1 delayedStart=false
+2026-12-14 04:11:42,883 INFO o.a.j.t.ThreadGroup: Started thread group number 1
+2026-12-14 04:11:42,883 INFO o.a.j.e.StandardJMeterEngine: All thread groups have been started
+2026-12-14 04:11:42,890 INFO o.a.j.t.JMeterThread: Thread started: One authenticated user 1-1
+2026-12-14 04:11:42,936 INFO o.a.j.p.h.s.HTTPHCAbstractImpl: Local host = DESKTOP-EP7PAP3
+2026-12-14 04:11:42,949 INFO o.a.j.p.h.s.HTTPHC4Impl: HTTP request retry count = 0
+2026-12-14 04:11:42,951 INFO o.a.j.s.SampleResult: Note: Sample TimeStamps are START times
+2026-12-14 04:11:42,952 INFO o.a.j.s.SampleResult: sampleresult.default.encoding is set to UTF-8
+2026-12-14 04:11:42,952 INFO o.a.j.s.SampleResult: sampleresult.useNanoTime=true
+2026-12-14 04:11:42,952 INFO o.a.j.s.SampleResult: sampleresult.nanoThreadSleep=5000
+2026-12-14 04:11:46,923 INFO o.a.j.t.JMeterThread: Thread is done: One authenticated user 1-1
+2026-12-14 04:11:46,923 INFO o.a.j.t.JMeterThread: Thread finished: One authenticated user 1-1
+2026-12-14 04:11:46,932 INFO o.a.j.e.StandardJMeterEngine: Notifying test listeners of end of test
+2026-12-14 04:11:46,942 INFO o.a.j.r.Summariser: summary =      3 in 00:00:04 =    0.7/s Avg:   838 Min:   416 Max:  1527 Err:     0 (0.00%)
