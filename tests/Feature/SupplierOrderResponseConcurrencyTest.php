@@ -123,6 +123,56 @@ class SupplierOrderResponseConcurrencyTest extends TestCase
         $this->assertSame($stored, $order->fresh()->getAttributes());
     }
 
+    public static function decisions(): array
+    {
+        return ['accept' => ['accept'], 'decline' => ['decline']];
+    }
+
+    // Tactic 7 (FS-02B, CR-TC08/09, DEF-004): stale ownership after reassignment, on separate connections.
+    // The supplier's request passes the ownership pre-check (the order is still theirs) and then waits
+    // for the order row lock. While it waits, another connection reassigns the order to a different
+    // supplier and commits. The waiting request must re-check ownership on the locked record and refuse.
+    #[DataProvider('decisions')]
+    public function test_t7_a_waiting_response_is_refused_after_a_concurrent_reassignment(string $decision): void
+    {
+        $other = Supplier::create(['name' => 'New Owner', 'email' => 'new-owner@t7.test', 'status' => 'active']);
+        $otherAccount = User::factory()->create(['role' => 'supplier', 'supplier_id' => $other->id, 'email' => $other->email]);
+        $itemsBefore = SupplierOrderItem::orderBy('id')->get()->map->getAttributes()->all();
+        $controlBefore = $this->control->fresh()->getAttributes();
+        $counts = $this->counts();
+
+        DB::beginTransaction();
+        DB::selectOne('SELECT id FROM supplier_orders WHERE id = ? FOR UPDATE', [$this->order->id]);
+        $worker = $this->startWorker($decision, $this->payload($decision, 'Stale'));
+        try {
+            // Reaching the lock wait proves the request already passed the ownership pre-check as the original supplier.
+            $this->assertWaitsForOrderLock($worker);
+            DB::table('supplier_orders')->where('id', $this->order->id)->update(['supplier_id' => $other->id, 'updated_at' => now()]);
+            DB::commit(); // the reassignment is committed while the response is still waiting
+        } catch (\Throwable $error) {
+            DB::rollBack();
+            throw $error;
+        }
+
+        $result = $this->finish($worker);
+        $this->assertSame('REJECTED', $result['outcome']);
+        $this->assertSame(404, $result['status'], 'The previous owner must be refused once the locked record shows the new owner.');
+        $order = $this->order->fresh();
+        $this->assertSame($other->id, $order->supplier_id);
+        $this->assertSame('requested', $order->status);
+        $this->assertNull($order->responded_at);
+        $this->assertNull($order->supplier_note);
+        $this->assertNull($order->cancel_reason);
+        $this->assertNull($order->cancelled_by);
+        $this->assertSame($counts, $this->counts());
+        $this->assertSame($itemsBefore, SupplierOrderItem::orderBy('id')->get()->map->getAttributes()->all());
+        $this->assertSame($controlBefore, $this->control->fresh()->getAttributes());
+
+        // The new owner can still answer the order normally.
+        $this->actingAs($otherAccount)->post(route('portal.orders.accept', $order), ['supplier_note' => 'New owner accepts'])->assertSessionHasNoErrors();
+        $this->assertSame('ordered', $order->fresh()->status);
+    }
+
     private function counts(): array
     {
         return [SupplierOrder::count(), SupplierOrderItem::count(), StockMovement::count(), User::count(), Supplier::count()];
