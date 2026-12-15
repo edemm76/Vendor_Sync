@@ -58,6 +58,10 @@ class SupplierOrderController extends Controller
             'items.*'=>'required|array:product_id,quantity',
             'items.*.product_id'=>['required','integer','distinct',Rule::exists('products','id')->where('status','active')],
             'items.*.quantity'=>'required|integer|min:1|max:1000000',
+        ], [
+            // DEF-04 (QAS-06): say why the supplier was refused instead of "The selected supplier id is invalid."
+            'supplier_id.exists'=>'This supplier is inactive and cannot receive new orders.',
+            'items.*.product_id.exists'=>'This product is inactive and cannot be ordered.',
         ]);
         foreach ($data['items'] as $key=>$item) {
             $link = DB::table('product_supplier')->where('product_id',$item['product_id'])->where('supplier_id',$data['supplier_id'])->first();
@@ -68,10 +72,22 @@ class SupplierOrderController extends Controller
         if (!Supplier::whereKey($data['supplier_id'])->has('account')->exists()) throw ValidationException::withMessages(['supplier_id'=>'This supplier has no login yet, so it cannot answer orders. Ask a manager to add one.']);
         return $data;
     }
+    // DEF-006: the validation above is only early feedback. The decision that counts is made here,
+    // inside the order transaction, with the supplier row locked (SELECT ... FOR UPDATE). Supplier
+    // updates (SupplierController::update) lock the same row, so a deactivation either finishes
+    // before this check sees the supplier or waits until the order is committed.
+    private function lockEligibleSupplier(int $supplierId): Supplier
+    {
+        $supplier = Supplier::whereKey($supplierId)->lockForUpdate()->first();
+        if (!$supplier || $supplier->status !== 'active') throw ValidationException::withMessages(['supplier_id'=>'This supplier is inactive and cannot receive new orders.']);
+        if (!$supplier->account()->exists()) throw ValidationException::withMessages(['supplier_id'=>'This supplier has no login yet, so it cannot answer orders. Ask a manager to add one.']);
+        return $supplier;
+    }
     public function store(Request $request)
     {
         $data = $this->data($request);
         $order = DB::transaction(function () use ($data,$request) {
+            $this->lockEligibleSupplier((int) $data['supplier_id']);   // DEF-006: final check under the supplier lock
             $items = $data['items']; unset($data['items']);
             $order = SupplierOrder::create($data + ['created_by'=>$request->user()->id,'status'=>'requested','order_number'=>'PO-'.now('Asia/Kuala_Lumpur')->format('Ymd').'-'.Str::upper(Str::random(8))]);
             $order->items()->createMany($items);
@@ -93,6 +109,8 @@ class SupplierOrderController extends Controller
     {
         $data = $this->data($request);
         DB::transaction(function () use ($data,$supplierOrder) {
+            // DEF-006: lock order is always supplier first, then order, so this cannot deadlock with a supplier update.
+            $this->lockEligibleSupplier((int) $data['supplier_id']);
             $order = SupplierOrder::whereKey($supplierOrder->id)->lockForUpdate()->firstOrFail();
             if ($order->status !== 'requested') throw ValidationException::withMessages(['order'=>'The supplier has already answered. This order can no longer be edited.']);
             $items = $data['items']; unset($data['items']);
@@ -165,7 +183,7 @@ class SupplierOrderController extends Controller
     {
         DB::transaction(function () use ($supplierOrder) {
             $order = SupplierOrder::whereKey($supplierOrder->id)->lockForUpdate()->firstOrFail();
-            if (!in_array($order->status,['requested','cancelled'],true) || $order->items()->where('received_quantity','>',0)->exists()) throw ValidationException::withMessages(['order'=>'Only unanswered or cancelled orders can be deleted.']);
+            if (!$order->can_be_deleted) throw ValidationException::withMessages(['order'=>$order->responded_at ? 'The supplier has already answered this order, so it is kept in the order history and cannot be deleted.' : 'Only unanswered or cancelled orders can be deleted.']);
             $order->items()->delete(); $order->delete();
         });
         return redirect()->route('supplier-orders.index')->with('success','Order deleted.');

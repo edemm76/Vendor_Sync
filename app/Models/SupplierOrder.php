@@ -15,4 +15,10 @@ class SupplierOrder extends Model
     public function getTotalAttribute(): float { return (float) $this->items->sum(fn ($item) => $item->quantity * $item->unit_cost); }
     public function getAwaitingDeliveryAttribute(): bool { return in_array($this->status, ['ordered', 'partially_received'], true); }
     public function getCanBeCancelledAttribute(): bool { return in_array($this->status, ['requested', 'ordered'], true) && $this->items->sum('received_quantity') === 0; }
+    // Once the supplier has answered (accepted or declined), the order is kept as history and cannot be deleted.
+    public function getCanBeDeletedAttribute(): bool
+    {
+        if ($this->responded_at !== null || $this->items->sum('received_quantity') > 0) return false;
+        return in_array($this->status, ['requested', 'cancelled'], true);
+    }
 }
